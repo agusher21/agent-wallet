@@ -26,3 +26,15 @@
 
 Redeploy any time with `./scripts/redeploy.sh` (rebuilds + redeploys +
 re-funds + updates the frontend env).
+
+## End-to-end verification (10 Dec 2026, CLI-driven, testnet)
+
+- Deposit 10 XLM (owner): tx `716c463288c53e85f4a7fe1e0fc391f3a25d75d158a46603c7d2c92cd0f9fede`
+- Add demo recipient to allowlist (owner): tx `7ae4682e9e9319b1c77e681374e57e3f15d8f09e16c5499b641053c1afdf7d3e`
+- Agent spend 0.5 XLM to demo recipient: tx `603d3a223e2be8187c095f60b8423fd20a85532f342ea2932dc993debde7dce9` (Spend event, window_total 5000000); vault balance after: 9.5 XLM, rolling-24h spent 0.5 XLM
+- Over-cap attempt (agent, 2 XLM > 1 XLM per-tx cap): reverted on-chain, `Error(Contract, #4)` OverPerTxCap
+- Unknown-recipient attempt (agent, stranger `GB7TQQEUFQPX4J2TKDEPILDKUEGEJ5PSOSZQN3GPQW2K2ESGMK3EOYAX`): reverted, `Error(Contract, #6)` NotAllowlisted
+- Pause (owner): tx `382f023825c6f387c66eaf8dce6e480d683e3fc25516ede6c3044d33ffb05ba7`; spend while paused reverted, `Error(Contract, #7)` Paused
+- Unpause (owner): tx `95331d756c8eb7aba8f8333c7bf44c3444855b556e66f35e66190df42528ba99`
+- Withdraw 1 XLM (owner): tx `21969749167ec57c3cfddf31895417b49760e6bceefac1ca0f0ed563537e3450`; final vault balance 8.5 XLM
+- Notes: the first agent spend failed with `Error(Contract, #14)` because the demo recipient account did not exist on-chain and 0.5 XLM is below the 1 XLM minimum account balance; funding the recipient via Friendbot (tx `74a7b3ee5f892602032b3b8fc401821c933fd2408c57d6375f2e282a2202633a`) fixed it. The UI's Friendbot button funds the agent key; recipients must exist (funded) before the agent pays them — the UI surfaces the contract error if not.
