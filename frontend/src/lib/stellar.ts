@@ -16,11 +16,30 @@ export interface VaultState {
   paused: boolean;
 }
 
+/**
+ * stellar-sdk v17 wraps contract methods that return Rust `Result<T, E>` in
+ * an Ok/Err object ({ value } / { error }) instead of the raw value. Plain
+ * returns (i128, Vec, bool) come back unwrapped. Methods below that return
+ * `Result<..., VaultError>` in the contract must be unwrapped with
+ * `unwrapResult` before use — reading `.result` directly gives an object,
+ * so `state.per_tx_cap` is undefined and every derived number becomes NaN.
+ */
+export interface ContractResult<T> {
+  isOk(): boolean;
+  unwrap(): T;
+  unwrapErr(): { message: string };
+}
+
+export function unwrapResult<T>(r: ContractResult<T>): T {
+  if (r.isOk()) return r.unwrap();
+  throw new Error(r.unwrapErr().message);
+}
+
 /** Typed view of the vault contract's methods (named-arg objects). */
 export interface VaultContract {
   get_state: (
     opts?: contract.MethodOptions,
-  ) => Promise<contract.AssembledTransaction<VaultState>>;
+  ) => Promise<contract.AssembledTransaction<ContractResult<VaultState>>>;
   get_allowlist: (
     opts?: contract.MethodOptions,
   ) => Promise<contract.AssembledTransaction<string[]>>;
@@ -29,7 +48,7 @@ export interface VaultContract {
   ) => Promise<contract.AssembledTransaction<bigint>>;
   get_balance: (
     opts?: contract.MethodOptions,
-  ) => Promise<contract.AssembledTransaction<bigint>>;
+  ) => Promise<contract.AssembledTransaction<ContractResult<bigint>>>;
   deposit: (
     args: { amount: bigint },
     opts?: contract.MethodOptions,

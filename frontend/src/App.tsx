@@ -17,6 +17,7 @@ import {
   getVaultClient,
   getXlmBalance,
   sentTxHash,
+  unwrapResult,
   type VaultState,
 } from "./lib/stellar";
 import { useWallet } from "./lib/wallet";
@@ -75,9 +76,9 @@ export default function App() {
     setLoading(true);
     try {
       const client = await getReadClient();
-      const state = (await client.get_state()).result;
+      const state = unwrapResult((await client.get_state()).result);
       setVault(state);
-      setBalance((await client.get_balance()).result);
+      setBalance(unwrapResult((await client.get_balance()).result));
       setAllowlist((await client.get_allowlist()).result);
       setSpentWindow((await client.get_spent_window()).result);
       setPerTxCap(String(stroopsToXlm(state.per_tx_cap)));
